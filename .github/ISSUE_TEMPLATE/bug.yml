@@ -1,0 +1,25 @@
+name: Report a game bug
+description: Help reproduce a problem in the game or Shift Lab
+labels: ["bug"]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Device, OS, browser and version
+      description: Include the graphics preset, orientation and whether the game was embedded.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and shift objective
+      description: Mention the language, hour, controls and whether you used Continue. Mark spoilers.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+      description: Redact private information in logs and screenshots.
+    validations:
+      required: true

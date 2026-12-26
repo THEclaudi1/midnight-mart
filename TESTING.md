@@ -1,37 +1,65 @@
-# Release verification
+# Testing and performance
 
-The test machine ran Chromium on Linux with software WebGL 2. Playwright drove the browser.
+## Reproduce the checks
 
-| Check | Result |
-| --- | --- |
-| Story state | 24 simulated routes passed. Both languages, three endings, checkpoint restoration, wrong payments and puzzle mistakes were covered. |
-| Complete browser shifts | A Third Ring and Missed Call in English, and Shift Swap in Arabic reached 6 AM. Each run covered seven customer arrivals, the staff doors, checkout, the camera review sequences, the power failure and an in-sale reload. |
-| Route clearance | Seven customer routes simulated at two time steps. The route harness recorded no solid contact below a 0.275 m radius. |
-| Touch | Tested virtual stick movement, camera drag, crouch, interacting, dialogue, pause, save, Continue and language switching. Inspected landscape and portrait views. |
-| Release archive | Extracted with index.html at its root. The standalone build cached 20 URLs, reloaded offline, started the shift, accepted keyboard input and saved progress. A separate local iframe test reached Badr’s opening dialogue in Arabic. |
-| Presentation | Reviewed actual menu, staff areas, shopping floor, cashier, dialogue, outside, camera and outage renders. Exported Arabic and English covers and store descriptions. |
-
-The browser shift runner advances the simulation with short synthetic time steps and positions the player at the interaction stations. It aims at the physical targets and sends input through the game controls. This verifies progression, interaction targeting and UI state. It does not time an unaided playthrough or verify every path a player can take.
-
-## Reproduce
-
-Install dependencies and start the development server as described in README.md. The browser scripts use system Chromium at /usr/bin/chromium. The browser helper also accepts the CHROMIUM environment variable.
+Use Node 22.12+ and run these from the project root.
 
 ```sh
+npm ci
+npx playwright install chromium webkit
 npm test
-node tests/routes.mjs
-node tests/shift.mjs
-AR=1 ENDING=1 node tests/shift.mjs
-ENDING=2 node tests/shift.mjs
-node tests/touch.mjs
+npm run build
+npm run preview
 ```
 
-PICTURES=1 enables captures in the browser shift test. For the offline test, serve the extracted release on localhost and run tests/offline.mjs with URL set to that server including a trailing slash. For tests/embed.mjs the URL should instead point to an HTML host containing an iframe loading the release. The included tests/embed.html expects the release in a sibling folder named release.
+In another terminal, with the preview server running, set the base URL including its trailing slash. The commands below use POSIX shell syntax. Set CHROMIUM to the path of a local Chromium executable to override Playwright's default.
 
-## Limits
+```sh
+export URL=http://127.0.0.1:4173/
+npm run smoke
+node tests/offline.mjs
+node tests/iframe.mjs
+npm run bench
+```
 
-- No physical Honor X7b or comparable Android phone was available. Device FPS, thermal behavior and battery use are unmeasured. The quality presets and adaptive resolution are implemented. Duration depends on reading, navigation and investigation.
-- Dialogue uses text, facial movement and gestures. The audio is synthesized ambience and effects. Sound quality has not been evaluated on representative speakers or headphones.
-- Customer routes are authored for this one store. Hands and packages can overlap slightly, and a moving shopper may pass close to the player. Scanning is aim-and-interact with an animated pass over the reader. The player does not drag individual items.
-- Saving depends on browser storage. Embedded storage can be partitioned. Offline caching applies to a standalone release on a service-worker-capable origin. The ZIP can also run from a local HTTP server with no external connection.
-- The iframe test was local. No itch.io project was created, uploaded or verified on that platform.
+For the integration suite run `npm run dev` instead of preview, then use the following commands. These require the development-only simulation interface.
+
+```sh
+export URL=http://localhost:3000/
+node tests/routes.mjs
+PICTURES=1 node tests/shift.mjs
+AR=1 ENDING=1 node tests/shift.mjs
+ENDING=2 node tests/shift.mjs
+```
+
+## Release checks
+
+| Layer | Observations |
+| --- | --- |
+| Node | Movement normalization, interaction tolerance, translation, invalid save rejection and unavailable storage fallback passed. 24 narrative routes passed across both languages and all three endings, including wrong payments and checkpoint reloads. |
+| Chromium, development | Three runs reached 06:00, covering A Third Ring and Missed Call in English and Shift Swap in Arabic. The harness advances time and positions the player at targets. This checks interaction and progression without measuring natural play duration. |
+| Customer routes | All seven routes at two tick intervals. No contacts reported by the route harness. |
+| Chromium, production | Touch movement, view drag, crouch, hand button, pause, save, Continue and language switching passed. Simultaneous stick plus action and stick plus camera passed. Offline reload, keyboard movement, mouse turning and saving passed. |
+| WebKit, production | Emulated iPad in an iframe with portrait screen metrics and wide content. Verified automatic rotation recovery and manual override during dialogue without fullscreen APIs. |
+| Shift Lab | Tested paired preview, mismatch rejection, reset, exported JSON contents, audio trigger and out-of-range interaction in a phone viewport. |
+
+An early offline run missed cached assets on a server varying by Origin. The worker now looks up the installation's local assets independently of that response header. The check passed on retest. Chromium reported software graphics readback warnings during captures. The audio test exercises the trigger, without evaluating speaker output.
+
+## Benchmark
+
+Linux x86-64 with a two-CPU quota, Chromium 156.0.8078.79, headless SwiftShader software WebGL 2. The viewport emulates touch at 844 × 390 CSS pixels. The benchmark starts at the register with the default mobile preset and adaptive scaling. It waits two seconds after HUD visibility, then samples 45 animation frame intervals. Startup includes the automated tap and wait for the HUD, excluding initial menu navigation.
+
+| Local run | Launch | Backing buffer at end | Median interval | p95 | Mean FPS | JS heap before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Preview | 8.53 s | 488 × 226 | 200 ms | 266.6 ms | 4.70 | 9.2 → 15.3 MiB |
+| Static subpath, concurrent build | 10.21 s | 488 × 226 | 300 ms | 499.9 ms | 2.94 | 7.5 → 13.5 MiB |
+
+Both short runs were slow. The second overlapped a build and is included to show variability. It measures the cloud software renderer, with no hardware GPU acceleration. Heap snapshots use CDP Runtime.getHeapUsage without forced collection and exclude GPU memory. Growth across a short sample cannot establish a leak or a stable memory ceiling.
+
+## Profiling a phone
+
+Start on Low and check the aisle, checkout with a customer, and four CCTV feeds in turn. Record browser, device model, refresh rate, preset and viewport. Compare median and slow frames after warming shaders, then repeat after ten minutes to catch throttling. Test interruptions, resume, rotation and simultaneous touches. Compare heap after several complete returns to the menu, with the same scene and collection policy.
+
+Static fixtures share merged geometry and packaged textures. Security cameras render at a lower rate than the main view. Adaptive resolution changes the backing buffer while the HUD stays at CSS resolution. Interaction points are cached, and spatial audio updates are throttled. Lower the CCTV setting before reducing the main resolution if only camera views are slow.
+
+No physical phone was tested. Android performance, battery use, thermals, physical Safari behavior and long-session memory stability remain unmeasured. Customers follow authored paths and packages may intersect hands. WebGL 2 is required. Storage and fullscreen permissions depend on the embedding host.

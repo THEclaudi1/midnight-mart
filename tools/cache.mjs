@@ -1,9 +1,10 @@
 // Keep assets scoped to a single installation, even on a shared origin.
+import { relative, sep } from 'node:path'
 import { readdir, writeFile } from 'node:fs/promises'
 const names = await readdir('dist', { recursive: true, withFileTypes: true })
 const paths = names
   .filter((n) => n.isFile() && n.name !== 'offline.js')
-  .map((n) => (n.parentPath + '/' + n.name).replace('dist/', './'))
+  .map((n) => './' + relative('dist', n.parentPath + '/' + n.name).split(sep).join('/'))
 paths.push('./', './lab/')
 await writeFile(
   'dist/offline.js',
