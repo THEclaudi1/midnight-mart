@@ -1,0 +1,32 @@
+<style>body{margin:0}</style>
+<script type=module>
+import * as T from 'three'
+import { createActor } from './src/cast.js'
+const renderer=new T.WebGLRenderer({antialias:true})
+renderer.setSize(1500,650)
+document.body.appendChild(renderer.domElement)
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1500/650,.01,10)
+scene.background=new T.Color(0x8b819e)
+const actors=Array.from({length:7},(_,i)=>{
+  let a=createActor(i)
+  scene.add(a.root)
+  return a
+})
+window.test=(zoom=0,angle=0,state={},time=.65)=>{
+  actors.forEach((a,i)=>{
+    const single=typeof zoom==='string'
+    if(single){
+      camera.position.set(0,1.61,.75)
+      a.root.visible=i===+zoom
+    }else{
+      a.root.visible=true
+      camera.position.set(0,zoom?1.67:.98,zoom?1.81:3.55)
+    }
+    a.root.position.x=single?0:(i-3)*(zoom?.34:.59)
+    a.root.rotation.y=angle
+    for(let j=0;j<time*60;j++)a.update(1/60,state)
+  })
+  renderer.render(scene,camera)
+}
+test()
+</script>

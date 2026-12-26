@@ -1,0 +1,8 @@
+<!doctype html><html><body><script type=module>
+import '@fontsource/cairo/arabic-800.css'
+import {paperAtlas} from '../src/details'
+import {drawSheets} from '../src/aisles'
+import {floorMap} from '../src/ink'
+await document.fonts.load('800 30px Cairo','الليل')
+window.bake = (key) => ({goods:drawSheets,printwork:paperAtlas,tiles:floorMap})[key]().image.toDataURL('image/webp',.952)
+</script></body></html>

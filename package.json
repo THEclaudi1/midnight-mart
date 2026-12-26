@@ -1,0 +1,23 @@
+{
+  "name": "midnight-mart",
+  "version": "1.0.0",
+  "description": "Midnight Mart \u2014 The Night Shift",
+  "scripts": {
+    "test": "node tests/story.mjs",
+    "build": "vite build && node tools/cache.mjs",
+    "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/anton": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/cairo": "^6.0.0",
+    "three": "^0.180.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^6.4.6"
+  }
+}

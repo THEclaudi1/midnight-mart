@@ -1,0 +1,34 @@
+<script type=module>
+import * as T from 'three'
+import {makeWorld} from '../src/world.js'
+import {people} from '../src/people.js'
+const scene=new T.Scene(),w=makeWorld(scene)
+let arrived=false
+const api={fx(){},t(a,b){return b},arrived(){arrived=true}}
+const actors=people(scene,w,api),cam=new T.Vector3(-5,1.63,4.38)
+window.check=(baskets,dt)=>{
+ let report=[]
+ for(let [i,bag] of baskets.entries()){
+  actors.clear();actors.spawn(i,bag,false);arrived=false
+  let t=0,arrival=0,margin=Infinity,contacts={}
+  while(actors.pos&&t<160){
+   t+=dt
+   actors.tick(dt,cam,t)
+   w.tick(dt,{},cam,actors.pos,t)
+   if(arrived&&!arrival){arrival=t;actors.leave()}
+   const p=actors.pos
+   if(!p)break
+   for(const s of w.solid){
+     const d=Math.hypot(Math.max(Math.abs(s.x-p.x)-s.w,0),Math.max(Math.abs(s.z-p.z)-s.d,0))
+     margin=Math.min(d,margin)
+     if(d<.275){
+      let id=s.id||[s.x,s.z].join('_')
+      if(!contacts[id]||contacts[id].d>d)contacts[id]={d,x:p.x,z:p.z,t}
+     }
+   }
+  }
+  report.push({i,t,arrival,margin,contacts})
+ }
+ return report
+}
+</script>

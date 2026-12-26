@@ -1,0 +1,12 @@
+<style>body{margin:0}</style><script type=module>
+import * as T from 'three'
+import '@fontsource/cairo/arabic-800.css'
+import {makeWorld} from './src/world'
+import {createActor} from './src/cast'
+await document.fonts.load('800 40px Cairo','ع')
+let s=new T.Scene(),r=new T.WebGLRenderer({antialias:true}),c=new T.PerspectiveCamera(68,innerWidth/innerHeight,.04,130);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
+let a=makeWorld(s);a.tick(0,{},c.position,null,0)
+let actor=createActor(0);actor.root.position.set(-4,0,2.35);s.add(actor.root)
+window.draw=(x,y,z,...to)=>{c.position.set(x,y,z);c.lookAt(...to);r.render(s,c);console.log(r.info.render)}
+draw(-4,1.68,4.55,-2.5,1,-1);setTimeout(()=>{draw(-4,1.68,4.55,-2.5,1,-1);window.done=true},350)
+</script>
