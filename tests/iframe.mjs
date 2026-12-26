@@ -56,6 +56,7 @@ try {
   await answers.first().tap()
   await answers.first().tap()
   await frame.locator('#hud:not([inert]) #use').waitFor()
+  await frame.locator('#task').filter({hasText:'كرتون'}).waitFor()
   assert.match(await frame.locator('#task').innerText(), /كرتون/)
   assert.deepEqual(errors, [])
   console.log('WebKit wide frame, automatic rotation, dialogue and manual override passed')
