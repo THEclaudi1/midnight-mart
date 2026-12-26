@@ -1,7 +1,7 @@
 // For art changes only. Start the dev server first (npm run dev).
 import {chromium} from 'playwright'
 import {writeFile} from 'node:fs/promises'
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']})
 try {
   const page=await browser.newPage()
   page.on('pageerror',console.error)

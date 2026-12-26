@@ -1,5 +1,5 @@
 import {chromium} from 'playwright'
-const br=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+const br=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox','--enable-unsafe-swiftshader']})
 const p=await br.newPage({viewport:{width:1500,height:650}})
 p.on('console',m=>console.log(m.text()))
 p.on('pageerror',console.error)

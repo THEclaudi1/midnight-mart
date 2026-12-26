@@ -23,10 +23,11 @@ try{
  await p.keyboard.down('d')
  await p.waitForTimeout(550)
  await p.keyboard.up('d')
+ await p.mouse.move(350,180);await p.mouse.down();await p.mouse.move(410,180,{steps:3});await p.mouse.up()
  await p.keyboard.press('p')
  await p.click('#modal button:nth-of-type(3)')
  let s=await p.evaluate(()=>JSON.parse(localStorage.getItem('mart.save')))
  console.log('Saved task',s.story.at,'Player',s.xyz)
- assert.ok(s.story.at===1&&s.xyz[0]>-4.04)
+ assert.ok(s.story.at===1&&s.xyz[0]>-4.04&&Math.abs(s.yaw-.32)>.05)
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

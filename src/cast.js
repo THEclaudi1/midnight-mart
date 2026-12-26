@@ -366,7 +366,7 @@ export function createActor(id){
   root.scale.setScalar(size*.01)
   // Child product models are authored in metres, regardless of wearer.
   hand.scale.setScalar(100/size)
-  let t=0, step=0, blink=1.4+id*.24, walk=0, talk=0, turn=0, angry=0, afraid=0, reach=0, hold=0, focus=0
+  let glance=0, t=0, step=0, blink=1.4+id*.24, walk=0, talk=0, turn=0, angry=0, afraid=0, reach=0, hold=0, focus=0
   function update(dt,{action='idle',speed=0,talking=false,look=0,mood='normal'}={}){
     t+=dt
     const ease=(x,y,k=8)=>T.MathUtils.damp(x,+y,k,dt)
@@ -394,13 +394,14 @@ export function createActor(id){
     skirt.rotation.x=-.015*walk+.015*sin(step*PI*2)*walk
     hem.scale.z=1+walk*.31+.31*gait*gait
     skirt.rotation.z=.035*gait
-    head.rotation.set(.034*sin(t*2)+.28*reach-.044*walk+.115*angry-.124*afraid+.048*talk*sin(t*10),turn*.78+.074*sway+(1-talk)*focus*.095*sin(t*1.48+id)-.135*reach,.038*sin(t*1.53+id)+talk*.052+.12*focus*(last?1:0)+.058*talk*sin(t*2.8+id))
+    head.rotation.set(.034*sin(t*2)+.28*reach-.044*walk+.115*angry-.124*afraid+.032*talk*sin(t*6+id),turn*.78+.074*sway+(1-talk)*focus*.095*sin(t*1.48+id)-.135*reach,.038*sin(t*1.53+id)+talk*.052+.12*focus*(last?1:0)+.058*talk*sin(t*2.8+id))
     const jawOpen=talk*(.66+.34*sin(t*4.8))*Math.abs(sin(t*14)+.32*sin(t*23)+.15*sin(t*9))
     mouth.scale.x=1+.16*jawOpen-.08*angry;mouth.scale.y=.09+jawOpen+.35*afraid
     mouth.position.y=-6.12-.39*jawOpen
+    glance=ease(glance,last?0:Math.round(sin(t*2+id))*(1-.8*talk),15)
     for(const {eye,brow,pupil,s} of eyes){
       eye.scale.y=(1-.88*Math.max(0,1-Math.abs(t-blink-.1)*10))*(1+.19*afraid-.21*angry)
-      pupil.position.x=-s*.3+.37*turn+.16*Math.round(sin(t*2+id))
+      pupil.position.x=-s*.3+.37*turn+.16*glance
       pupil.position.y=-.18*reach-.14*focus*(sin(t*1.9+id)>.58?1:0)
       brow.rotation.z=s*([-.03,-.13,.035,.04,-.18,.08,.12][id]+.29*angry-.22*afraid+talk*.085*sin(t*5+s))
       brow.position.y=3.86+.15*breath+.49*afraid-.48*angry+.27*talk*(sin(t*5+s)+1)

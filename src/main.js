@@ -1,12 +1,18 @@
+import {store,validSave} from './storage.js'
+import {translator,dialogue} from './dialogue.js'
 import './style.css'
 import {landscapeMode} from './landscape'
 const $=id=>document.getElementById(id),show=(id,b=true)=>$(id).hidden=!b
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-function read(key,def=null){try{return JSON.parse(localStorage.getItem('mart.'+key))??def}catch{return def}}
-function write(key,val){try{localStorage.setItem('mart.'+key,JSON.stringify(val))}catch{toast(t('تعذّر الحفظ','Storage unavailable'))}}
-let o={lang:0,volume:72,mute:false,preset:touch?1:3,sens:55,fov:69,feed:1,subs:true,help:true,...read('options',{})}
-const t=(ar,en)=>o.lang?en:ar,icons={
+const {read:load,write}=store('mart.',()=>toast(t('الحفظ مؤقت حتى إغلاق الصفحة','Session only • Keep this tab open')))
+let unreadable=null
+function read(key,def=null){
+ const value=load(key,def)
+ return key==='save'&&(!validSave(value)||unreadable===JSON.stringify(value))?null:value
+}
+let o={reduced:matchMedia("(prefers-reduced-motion: reduce)").matches,large:false,lang:0,volume:72,mute:false,preset:touch?1:3,sens:55,fov:69,feed:1,subs:true,help:true,...read('options',{})}
+const t=translator(()=>o.lang),icons={
 start:'M5 3L21 12 5 21Z',resume:'M5 7A9 9 0 1 1 3 13M5 2V8H11M12 7V12L15 15',
 settings:'M3 6H10M14 6H21M3 18H6M10 18H21M3 12H14M18 12H21M14 6A2 2 0 1 1 10 6A2 2 0 1 1 14 6M18 12A2 2 0 1 1 14 12A2 2 0 1 1 18 12M10 18A2 2 0 1 1 6 18A2 2 0 1 1 10 18',
 end:'M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20ZM12 6V21',
@@ -37,6 +43,9 @@ const orientationUI=landscapeMode(touch,()=>mode,()=>session,t)
 function toast(str){clearTimeout(timer);$('message').textContent=str;timer=setTimeout(()=>$('message').textContent='',3200)}
 function caption(str){if(!o.subs)return;clearTimeout(captionTimer);$('caption').textContent='♪  '+str;captionTimer=setTimeout(()=>$('caption').textContent='',2050)}
 function apply(){
+ document.body.classList.toggle('reduced',o.reduced)
+ document.body.classList.toggle('large',o.large)
+ for(const [id,ar,en] of [['run','ركض','Sprint'],['low','انحناء','Crouch'],['use','تفاعل','Interact'],['pause','استراحة','Pause']])$(id).setAttribute('aria-label',t(ar,en))
  document.documentElement.lang=t('ar','en')
  for(let k of ['modal','talk','nav','task','message','prompt','caption'])$(k).dir=t('rtl','ltr')
  $('lang').innerHTML=icon('lang')+t('English','العربية')
@@ -91,6 +100,8 @@ function settings(){
  control('sens',t('حساسية النظر','Look sensitivity'),null,8)
  control('fov',t('مجال الرؤية','Field of view'),null,54,92)
  control('subs',t('وصف الأصوات','Sound captions'),'checkbox')
+ control('reduced',t('تقليل الحركة','Reduce motion'),'checkbox')
+ control('large',t('تكبير الحوار','Large dialogue'),'checkbox')
  control('help',t('مؤشر الهدف','Objective marker'),'checkbox')
  button(p,t('تم','Done'),back)
 }
@@ -119,10 +130,8 @@ $('pause').onclick=pause
 function say(name,body,choices,callback){
  mode='dialogue';document.exitPointerLock?.();show('hud',false);show('talk')
  session?.speak(name)
- $('talk').innerHTML='<section class="bubble"><strong></strong><p></p><div class="answers"></div></section>'
- let panel=$('talk').firstChild;panel.children[0].textContent=name;panel.children[1].textContent=body
  const answer=i=>{if(mode!=='dialogue')return;session.speak('');mode='play';show('talk',false);show('hud');callback(i);if(mode==='play')session.lock()}
- ;(choices.length?choices:[t('التالي','Next')]).forEach((x,i)=>button(panel.lastChild,x,()=>answer(i)))
+ dialogue($('talk'),name,body,choices.length?choices:[t('التالي','Next')],i=>{session.fx('click');answer(i)})
 }
 async function launch(saved){
  mode='loading';orientationUI.start();show('modal',false);show('flash');$('flash').textContent=t('منتصف الليل  •  جارٍ التحميل','MIDNIGHT MART   /   LOADING')
@@ -131,7 +140,8 @@ async function launch(saved){
  await Promise.all([document.fonts.load('800 42px Cairo','ليلة'),...Object.values(art).map(img=>img.decode())])
  session??=gameModule.game({art,o,t,$,show,toast,caption,say,pause,end:(i,a,b,pair)=>finish(i,a,b,false,pair),touch,mode:()=>orientationUI.blocked?'rotate':mode,checkpoint:v=>write('save',v)})
  if(import.meta.env.DEV)window.sim=session
- session.start(saved);await new Promise(r=>requestAnimationFrame(r));show('flash',false)
+ try{session.start(saved)}catch(error){if(!saved)throw error;unreadable=JSON.stringify(saved);home();let errorPanel=panel(t('تعذّر فتح الحفظ','Unreadable checkpoint'),t('ابدأ مناوبة جديدة.','Start a new shift to continue.'));mode='confirm';show('flash',false);button(errorPanel,t('رجوع','Back'),home);return}
+ await new Promise(r=>requestAnimationFrame(r));show('flash',false)
  if(!saved)toast(touch?t('اسحب للنظر • المس زر اليد للتفاعل','Drag to look • Tap hand to interact'):t('‏WASD للحركة   •   E للتفاعل   •   Esc للتوقف','WASD move   •   E interact   •   Esc pause'))
  if(mode==='loading')resume();else show('menu',false)
  }catch(err){orientationUI.stop();console.error(err);$('flash').textContent=t('تعذّر بدء اللعبة • تأكد من تفعيل WebGL 2','Unable to start • Check WebGL 2 support')}

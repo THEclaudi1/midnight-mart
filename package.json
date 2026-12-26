@@ -1,12 +1,14 @@
 {
   "name": "midnight-mart",
   "version": "1.0.0",
-  "description": "Midnight Mart \u2014 The Night Shift",
+  "description": "Midnight Mart — The Night Shift",
   "scripts": {
-    "test": "node tests/story.mjs",
+    "test": "node tests/core.mjs && node tests/story.mjs",
     "build": "vite build && node tools/cache.mjs",
     "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "smoke": "node tests/lab.mjs && node tests/touch.mjs",
+    "bench": "node tests/bench.mjs"
   },
   "type": "module",
   "dependencies": {

@@ -1,6 +1,6 @@
 // All samples synthesized locally. Mono emitters are spatialized in listener coordinates.
 export function sound({o,t,caption}){
- let ctx,mix,noise,loops=[],phase=0,pulse=0,quiet=0
+ let ctx,mix,noise,loops=[],nextSpatial=0,phase=0,pulse=0,quiet=0
  function init(){
  if(ctx){ctx.resume().catch(()=>{});return}
  if(!window.AudioContext)return
@@ -56,10 +56,13 @@ export function sound({o,t,caption}){
  function tick(dt,pos,angle,f){
  if(!ctx)return
  x=pos.x;z=pos.z;yaw=angle;quiet-=dt;phase+=dt
+ if(phase>=nextSpatial){
+ nextSpatial=phase+.04
  for(let {g,p,v,x,z} of loops){
  let [level,pan]=spatial(x,z)
  if(z>10){level*=.45+4*Math.pow(.5+.5*Math.cos(phase*.53),9);pan=.9*Math.sin(phase*.53)}
  g.gain.setTargetAtTime(quiet>0||(!f.power&&z<10)?0:v*level,ctx.currentTime,.09);p.pan.setTargetAtTime(pan,ctx.currentTime,.1)
+ }
  }
  if((f.ghost||!f.power)&&phase%12<dt&&!f.phone&&quiet<0)fx('thump')
  if(f.phone){pulse-=dt;if(pulse<=0){fx('ring',{x:-2.27,z:3.53});pulse=3.3}}else pulse=0

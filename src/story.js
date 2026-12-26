@@ -35,6 +35,7 @@ export function createStory(api,saved) {
     flags:{phone:false,outside:false,ghost:false,move:false,power:true,spill:false,light:true,locked:false},
     stock:[], mistakes:0, ledger:{cash:0,card:0}
   }
+  if(saved && !Number.isInteger(s.at))throw Error('Invalid cue index')
   let busy = false, booted = false, snapshot = copy(s)
   function checkpoint() {
     snapshot = copy(s)
@@ -352,6 +353,7 @@ export function createStory(api,saved) {
     api.end(s.ending,tr(title),tr(body),[title,body])
   })
 
+  if(saved && !cues[s.at])throw Error("Unknown checkpoint")
   const ranges=Array.from({length:7},(_,h)=>{
     const start=cues.findIndex(c=>c.chapter===h)
     return [start,cues.filter(c=>c.chapter===h).length]

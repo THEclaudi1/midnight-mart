@@ -1,3 +1,5 @@
+import {inReach} from './interaction.js'
+import {walk,bindPointers,action} from './input.js'
 import * as T from 'three'
 import {makeWorld} from './world'
 import {createStory,goods,names} from './story'
@@ -53,7 +55,7 @@ addEventListener('resize',measureGame)
 addEventListener('orientationchange',()=>requestAnimationFrame(measureGame))
 window.visualViewport?.addEventListener('resize',measureGame)
 function feed(n){
- camera=n;feedTime=0;closeAt=0;keys.clear()
+ camera=n;feedTime=0;closeAt=0;keys.clear();pointers.reset()
  for(let k of ['cross','guide','prompt','pads','pause'])show(k,n<0)
  show('cctv',n>=0)
  if(n<0){lock();return}
@@ -102,7 +104,7 @@ function feed(n){
  flags[k]=v
  }
  const pos=cam.position,keys=new Set()
- let yaw=0,pitch=-.24,run=false,crouch=false,bob=0,steps=0,travel=0,stick={x:0,y:0},hot=null,drag=null,seek=false
+ let yaw=0,pitch=-.24,run=false,crouch=false,bob=0,steps=0,travel=0,stick={x:0,y:0},hot=null,seek=false
  function save(){
  if(!story||mode()==='ending')return
  ui.checkpoint({story:story.save(),xyz:pos.toArray(),yaw,pitch,open:doors.map(d=>d.open),customer:cast.snapshot()})
@@ -122,14 +124,14 @@ function feed(n){
  try{surface.requestPointerLock?.()?.catch(()=>{})}catch{}
  }
  function reset(){
- keys.clear();stick.x=stick.y=0;crouch=run=false;drag=null;speaking=false
+ keys.clear();stick.x=stick.y=0;crouch=run=false;pointers.reset();speaking=false
  $('stick').firstChild.style.transform='';$('run').classList.remove('on');$('low').classList.remove('on')
  }
  function suspend(b){
  suspended=b;audio.suspend(b);reset();if(!b&&camera>=0)feed(camera)
  }
  function speak(name){
- cast.speaker=name;speaking=names.some(pair=>pair.includes(name));keys.clear()
+ cast.speaker=name;speaking=names.some(pair=>pair.includes(name));keys.clear();pointers.reset()
  if(speaking){
  let v=(flags.outside?points.window:points.customer).v.clone().sub(pos)
  talkYaw=Math.atan2(-v.x,-v.z);talkPitch=Math.atan2(v.y-.035,Math.hypot(v.x,v.z))
@@ -152,13 +154,14 @@ function feed(n){
  let x=pressed('KeyD')-pressed('KeyA')+stick.x,z=pressed('KeyW')-pressed('KeyS')-stick.y,len=Math.hypot(x,z)
  yaw+=dt*1.86*(pressed('ArrowLeft')-pressed('ArrowRight'));pitch=clamp(pitch+dt*1.24*(pressed('ArrowUp')-pressed('ArrowDown')),-1.36,1.36)
  let low=crouch||pressed('KeyC','ControlLeft'),sprint=run||pressed('ShiftLeft','ShiftRight')
- const d=dt*(low?1.1:sprint?4.14:2.13)/Math.max(1,len),a=pos.x,b=pos.z
- move((Math.cos(yaw)*x-Math.sin(yaw)*z)*d,(-Math.sin(yaw)*x-Math.cos(yaw)*z)*d)
+ const d=dt*(low?1.1:sprint?4.14:2.13),a=pos.x,b=pos.z
+ walk(x,z,yaw,d,move)
  let delta=Math.hypot(pos.x-a,pos.z-b);steps+=delta;travel+=delta;bob+=delta*8.7
  if(steps>(sprint?.91:.736)){steps=0;fx(pos.z>6?'gravel':'step')}
- pos.y=T.MathUtils.damp(pos.y,(low?1.06:1.64)+(len?.033*Math.sin(bob):0),15,dt)
- cam.rotation.set(pitch,yaw,len?.005*Math.sin(bob*.5):0,'YXZ')
+ pos.y=T.MathUtils.damp(pos.y,(low?1.06:1.64)+(len&&!o.reduced?.033*Math.sin(bob):0),15,dt)
+ cam.rotation.set(pitch,yaw,len&&!o.reduced?.005*Math.sin(bob*.5):0,'YXZ')
  }
+ const interactions=Object.values(points)
  const dir=new V(),rel=new V()
  const viewVolume=new T.Frustum(),clip=new T.Matrix4()
  const windows=new T.Box3(new V(-7,0,5.68),new V(7,3.59,6.36))
@@ -212,15 +215,16 @@ function feed(n){
  cam.getWorldDirection(dir)
  let obj=guideTarget(target||'register'),min=99
  hot=null
- for(let item of Object.values(points)){
+ for(let item of interactions){
  const {id,v,r,range}=item
  rel.copy(v).sub(pos)
- let d=rel.length(),f=dir.dot(rel),miss=Math.sqrt(Math.max(0,d*d-f*f))
+ let d=rel.length(),f=dir.dot(rel)
  if(f<0||d>range||!accessible(id))continue
  if(v.z< -6&&Math.floor((v.x+7)/3.5)!==Math.floor((pos.x+7)/3.5))continue
  if(/^d[0-3]$/.test(id)&&doors[+id[1]].open&&obj?.id!=='d'+id[1]&&Math.abs(pos.x-v.x)<.59&&Math.abs(pos.z+6)<.96)continue
  let is=id===obj?.id
- if(miss>r+d*(touch?.12:.062)+(is?.105:0))continue
+ if(!inReach(d,f,range,r+d*(touch?.12:.062)+(is?.105:0)))continue
+ const miss=Math.sqrt(Math.max(0,d*d-f*f))
  if((pos.z< -6.1&&v.z> -5.9||pos.z>6.05&&v.z<5.5)&&!/^d[0-3]$/.test(id))continue
  let score=miss/(r+.24)+d*.04-(is?.46:0)
  if(score<min){min=score;hot=id}
@@ -282,30 +286,15 @@ function feed(n){
  addEventListener('keyup',e=>keys.delete(e.code))
  addEventListener('blur',()=>keys.clear())
  addEventListener('pagehide',()=>{if(mode()==='play')save()})
- surface.onpointerdown=e=>{
- if(mode()!=='play'||camera>=0)return
+ const pointers=bindPointers({surface,pad:$('stick'),stick,look,enabled:()=>mode()==='play'&&camera<0,
+ press(){
  audio.init()
- if(document.pointerLockElement===surface){use();return}
+ if(document.pointerLockElement===surface){use();return true}
  if(!touch)lock()
- drag={x:e.clientX,y:e.clientY};surface.setPointerCapture(e.pointerId)
- }
- surface.onpointermove=e=>{
- if(mode()!=='play'||camera>=0)return
- if(document.pointerLockElement===surface)look(e.movementX,e.movementY)
- else if(drag){look(e.clientX-drag.x,e.clientY-drag.y);drag={x:e.clientX,y:e.clientY}}
- }
- surface.onpointercancel=surface.onpointerup=()=>drag=null
- let stickPad=$('stick')
- function stickMove(e){
- let b=stickPad.getBoundingClientRect(),x=(e.clientX-b.x)/b.width*2-1,y=(e.clientY-b.y)/b.height*2-1,k=Math.max(1,Math.hypot(x,y))
- stick.x=x/k;stick.y=y/k;stickPad.firstChild.style.transform='translate('+stick.x*75+'%,'+stick.y*75+'%)'
- }
- stickPad.onpointerdown=e=>{stickPad.setPointerCapture(e.pointerId);stickMove(e)}
- stickPad.onpointermove=e=>{if(stickPad.hasPointerCapture(e.pointerId))stickMove(e)}
- stickPad.onlostpointercapture=()=>{stick.x=stick.y=0;stickPad.firstChild.style.transform=''}
- $('use').onclick=use
- $('run').onclick=()=>{$('run').classList.toggle('on',run=!run)}
- $('low').onclick=()=>{$('low').classList.toggle('on',crouch=!crouch)}
+ }})
+ action($('use'),use)
+ action($('run'),()=>{$('run').classList.toggle('on',run=!run)})
+ action($('low'),()=>{$('low').classList.toggle('on',crouch=!crouch)})
  let previous=performance.now(),chimed=false,saveAt=10
  function tick(dt){
  elapsed+=dt
@@ -353,7 +342,7 @@ function feed(n){
  }
  requestAnimationFrame(loop)
  function orientationHold(hold){
- keys.clear();drag=null;stick.x=stick.y=0;stickPad.firstChild.style.transform='';audio.suspend(hold)
+ keys.clear();pointers.reset();audio.suspend(hold)
  if(!hold){previous=performance.now();settings()}
  }
  return {orientationHold,start,settings,save,suspend,lock,speak,fx,...(import.meta.env.DEV?{scene,world,cast,cam,renderer,data:()=>({story,flags,hot,camera,ratio,mode:mode(),pass}),tick,render,use,feed,place(x,z,target,draw=true){pos.set(x,1.64,z);cam.lookAt(...target);yaw=cam.rotation.y;pitch=cam.rotation.x;cam.updateMatrixWorld();updateUI();if(draw)render()}}:{})}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shift Lab · Midnight Mart</title>
+<link rel="icon" href="/moon.svg">
+<style>
+body#lab{overflow:auto;touch-action:pan-y;background:#100b1b;color:#ffedc6;font-size:18px}
+#lab main{width:min(96%,1100px);margin:3vh auto}
+#lab *{touch-action:pan-y;user-select:auto}
+#lab h1{margin:0;font:clamp(32px,6vw,68px) Anton,sans-serif;text-transform:uppercase;color:#ffc052}
+#lab a{color:#ffc052}
+#lab .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+#lab label{display:block;margin-bottom:.5em}
+#lab input,#lab textarea{display:block;width:100%;font:inherit;padding:.4em;background:#241932;border:1px solid #7e6075;color:white}
+#lab textarea{min-height:5em}
+#lab .stage{background:linear-gradient(#130a2244,#100b1bbb),url('/art/cover.webp') center /cover;padding:18px;display:flex;align-items:end;min-height:285px}
+#lab .bubble{width:100%;font-size:17px;animation:none}
+#lab .buttons{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
+#lab output{color:#ffc052}
+#lab canvas{width:100%;background:#29193b;touch-action:none;display:block}
+#lab #pad{position:relative;bottom:auto;left:auto;touch-action:none;margin:auto}
+#lab #pad,#lab #pad b{display:grid;place-items:center;border-radius:50%;width:92px;height:92px;border:2px solid #ffc052}
+#lab #pad b{width:40px;height:40px;background:#ffc052;pointer-events:none}
+@media(max-width:740px){#lab .grid{grid-template-columns:1fr}}
+</style>
+<body id="lab"><main>
+<a href="../">← Midnight Mart</a>
+<h1>Shift Lab</h1>
+Edit a line in both languages. Choices use one line per answer, in matching order. Nothing leaves your browser.
+<div class="grid"><section dir="rtl" lang="ar"></section><section dir="ltr" lang="en"></section></div>
+<div class="buttons"><button class="paint" id="export">Export JSON</button><button class="paint" id="reset">Reset</button><button class="paint" id="bell">Test door chime</button></div>
+<output id="status" aria-live="polite"></output>
+<h2>Movement sandbox</h2>
+Use WASD or the stick to walk. Drag across the map to turn. Approach the gold counter and press E or tap Interact.
+<div class="grid"><canvas width="480" height="220" aria-label="Top-down movement preview"></canvas>
+<div><div id="pad"><b></b></div><div class="buttons"><button id="interact" class="paint">Interact</button></div><output id="target"></output></div></div>
+</main><script type="module" src="./lab.js"></script></body></html>
