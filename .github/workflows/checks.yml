@@ -1,0 +1,31 @@
+name: Game checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      URL: http://127.0.0.1:4173/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Run browser checks against the production build
+        run: |
+          npm run preview -- --strictPort &
+          trap 'kill $!' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 --fail "$URL" -o /dev/null
+          npm run smoke
+          node tests/offline.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midnight-mart-web
+          path: dist
