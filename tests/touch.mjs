@@ -61,8 +61,12 @@ try {
   await p.tap('#modal button')
   await p.waitForFunction(() => document.querySelector('#task').textContent.includes('Collect'))
   console.log('save, restore and language change passed')
+  // Headless Chromium cannot resize an OS fullscreen window.
+  await p.evaluate(async () => { if (document.fullscreenElement) await document.exitFullscreen() })
+  await p.waitForFunction(() => !document.fullscreenElement)
   await p.setViewportSize({ width: 390, height: 844 })
   await p.waitForTimeout(800)
+  await p.waitForSelector("#continue-anyway")
   await shot('phone-portrait')
   assert.deepEqual(errors, [])
 } finally {

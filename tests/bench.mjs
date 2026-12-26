@@ -49,6 +49,9 @@ try {
   await send('touchEnd')
   await p.waitForSelector('.answers button')
   assert.match(await p.innerText('#talk'), /بدر/)
+  // Headless Chromium cannot resize an OS fullscreen window.
+  await p.evaluate(async () => { if (document.fullscreenElement) await document.exitFullscreen() })
+  await p.waitForFunction(() => !document.fullscreenElement)
   await p.setViewportSize({ width: 390, height: 844 })
   await p.tap('#continue-anyway')
   await p.waitForSelector('#rotate', { state: 'hidden' })

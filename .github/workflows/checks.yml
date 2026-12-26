@@ -9,8 +9,8 @@ jobs:
     env:
       URL: http://127.0.0.1:4173/
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -25,7 +25,7 @@ jobs:
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail "$URL" -o /dev/null
           npm run smoke
           node tests/offline.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: midnight-mart-web
           path: dist
