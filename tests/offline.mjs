@@ -2,6 +2,7 @@ import {open} from './browser.mjs'
 import assert from 'node:assert/strict'
 const {p,browser}=await open('',740,416)
 const errors=[]
+p.on('requestfailed',r=>console.log('Request failed',r.url(),r.failure()))
 p.on('pageerror',e=>errors.push(String(e)))
 p.setDefaultTimeout(90000)
 try{
